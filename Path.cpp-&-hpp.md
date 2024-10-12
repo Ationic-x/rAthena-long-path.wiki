@@ -123,7 +123,7 @@ int i = calc_index(x, y);
 ## Calc_index
 The following function is used to get the index of the current cell receiving the X and Y coordinate.
 
-```
+```c++
 #define calc_index(x,y) (((x)+(y)*MAX_WALKPATH) & (MAX_WALKPATH*MAX_WALKPATH-1))
 ```
 
