@@ -159,3 +159,49 @@ Index map 4x4
 04 05 06 07 08 09 10 11 12
 00 01 02 03 04 05 06 07 08
 
+If we're in the coordinates 3,4 we have the following maps
+
+Map
+            3,8
+        2,7 3,7 4,7
+    1,6 2,6 3,6 4,6 5,6
+0,5 1,5 2,5 3,5 4,5 5,5 6,5
+0,4 1,4 2,4 3,4 4,4 5,4 6,4 7,4
+0,3 1,3 2,3 3,3 4,3 5,3 6,3
+    1,2 2,2 3,2 4,2 5,2
+        2,1 3,1 4,1
+            3,0
+
+Index
+         03
+      14 15 00
+   09 10 11 12 13
+04 05 06 07 08 09 10
+00 01 02 03 04 05 06 07
+12 13 14 15 00 01 02
+   09 10 11 12 13
+      06 07 08
+         03
+
+
+With that we can see if we walk 4 cell starting from the center never is going to be repeated a index.
+The math reason is easy, from left to right is easy have different number is +1 or -1, 
+meanwhile up and down is +4 or -4, all with something similar to % 16 
+so always the unit will walk 4 cell up or down to make a full cycle 4x4 = 16. 
+```
+### Problems
+The biggest problem of this function is if we want a dynamic syze always need a power of 2.
+|Decimal| Binary| Binary -1|
+|---|---------|----------|
+|02 |0000 0001| 0000 0000|
+|04 |0000 0010| 0000 0001|
+|08 |0000 0100| 0000 0011|
+|16 |0000 1000| 0000 0111|
+|32 |0001 0000| 0000 1111|
+|64 |0010 0000| 0001 1111|
+
+Also have the same problem of search path, is using a const or enum so we can make biggers walkpath than 32.
+
+### Conclusions
+We need a more dynamic value, that means the method calc_index and add_path need more parameters, could be also changed the method with something like 
+`(x + y * XS) % (XS * YS)` XS and YS = map X and Y size, but probably is better have bigger numbers using bitwise insead of use module in terms of performance.
