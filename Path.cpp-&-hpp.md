@@ -205,3 +205,16 @@ Also have the same problem of search path, is using a const or enum so we can ma
 ### Conclusions
 We need a more dynamic value, that means the method calc_index and add_path need more parameters, could be also changed the method with something like 
 `(x + y * XS) % (XS * YS)` XS and YS = map X and Y size, but probably is better have bigger numbers using bitwise insead of use module in terms of performance.
+
+## Walkpath Data
+This struct is responsible for store all the information after doing a path_search, is the only data that store our unit (unit.hpp).
+```C++
+struct walkpath_data {
+	unsigned char path_len,path_pos;
+	enum directions path[MAX_WALKPATH];
+};
+```
+### Problems
+The biggest problem of this struct is that was thinking to have the less consume using the same behaviour of the client, by this I mean that we are limited to operating on 32 cells and not doing anything with custom or more complex paths that we calculate.
+### Conclusions
+We need to add more struct to have more custom paths with her own behaviour, someone could ask '¿why not all in a same struct?' and my answer about that is because is not optimal, we really want in the most cases the normal or client behaviour to avoid a big memory consume and just use customs paths in specific cases.
