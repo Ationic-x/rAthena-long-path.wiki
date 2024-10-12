@@ -20,19 +20,19 @@ With that the code is shorter.
 
 ```C++
 int i, x, y, dx = 0, dy = 0;
-	struct map_data *mapdata = map_getmapdata(m);
-	struct walkpath_data s_wpd;
+struct map_data *mapdata = map_getmapdata(m);
+struct walkpath_data s_wpd;
 . . .
 ```
 Firstly of all the code initialize some vairables and check that all the values are correct, after that we jump to the important stuff.
 
 ```c++
 struct path_node tp[MAX_WALKPATH * MAX_WALKPATH];
-		struct path_node *current, *it;
-		int xs = mapdata->xs - 1;
-		int ys = mapdata->ys - 1;
-		int len = 0;
-		int j;
+struct path_node *current, *it;
+int xs = mapdata->xs - 1;
+int ys = mapdata->ys - 1;
+int len = 0;
+int j;
 ```
 
 We define the path lenght and the values that we're going to search.
@@ -48,42 +48,43 @@ Also we get the map size -1.
 ```C++
 BHEAP_RESET(g_open_set);
 
-		memset(tp, 0, sizeof(tp));
+memset(tp, 0, sizeof(tp));
 
-		// Start node
-		i = calc_index(x0, y0);
-		tp[i].parent = nullptr;
-		tp[i].x      = x0;
-		tp[i].y      = y0;
-		tp[i].g_cost = 0;
-		tp[i].f_cost = heuristic(x0, y0, x1, y1);
-		tp[i].flag   = SET_OPEN;
+// Start node
+i = calc_index(x0, y0);
+tp[i].parent = nullptr;
+tp[i].x      = x0;
+tp[i].y      = y0;
+tp[i].g_cost = 0;
+tp[i].f_cost = heuristic(x0, y0, x1, y1);
+tp[i].flag   = SET_OPEN;
 
-		heap_push_node(&g_open_set, &tp[i]);
+heap_push_node(&g_open_set, &tp[i]);
 ```
 After that is initialized all the values and we defined the value 0, also is stored in the heap the nodes so is very optimal this part.
 
 ```C++
 current = BHEAP_PEEK(g_open_set); // Look for the lowest f_cost node in the 'open' set
-			BHEAP_POP2(g_open_set, NODE_MINTOPCMP); // Remove it from 'open' set
+BHEAP_POP2(g_open_set, NODE_MINTOPCMP); // Remove it from 'open' set
 ```
 With all the things we enter in the classic loop of a A* algorithm, first we get the one with lower f cost in the open list, we use that node value as current and is changed as closed (also removed from open list), after continue is checked if the current node is the goal if true we can go out the loop.
 
 ```c++
-			if (y < ys && !map_getcellp(mapdata, x, y+1, cell)) allowed_dirs |= PATH_DIR_NORTH;
-			if (y >  0 && !map_getcellp(mapdata, x, y-1, cell)) allowed_dirs |= PATH_DIR_SOUTH;
-			if (x < xs && !map_getcellp(mapdata, x+1, y, cell)) allowed_dirs |= PATH_DIR_EAST;
-			if (x >  0 && !map_getcellp(mapdata, x-1, y, cell)) allowed_dirs |= PATH_DIR_WEST;
+if (y < ys && !map_getcellp(mapdata, x, y+1, cell)) allowed_dirs |= PATH_DIR_NORTH;
+if (y >  0 && !map_getcellp(mapdata, x, y-1, cell)) allowed_dirs |= PATH_DIR_SOUTH;
+if (x < xs && !map_getcellp(mapdata, x+1, y, cell)) allowed_dirs |= PATH_DIR_EAST;
+if (x >  0 && !map_getcellp(mapdata, x-1, y, cell)) allowed_dirs |= PATH_DIR_WEST;
 ```
 If not we add the following binaries deppending of the valid cells 0001 valid north cell, 0010 valid south cell, 0100 valid east cell, 1000 valid west cell (1111 all the cells are valid).
 
-```
+```c++
 #define chk_dir(d) ((allowed_dirs & (d)) == (d))
-			// Process neighbors of current node
-			if (chk_dir(PATH_DIR_SOUTH|PATH_DIR_EAST) && !map_getcellp(mapdata, x+1, y-1, cell))
-				e += add_path(&g_open_set, tp, x+1, y-1, g_cost + MOVE_DIAGONAL_COST, current, heuristic(x+1, y-1, x1, y1)); // (x+1, y-1) 5
-			if (chk_dir(PATH_DIR_EAST))
-				e += add_path(&g_open_set, tp, x+1, y, g_cost + MOVE_COST, current, heuristic(x+1, y, x1, y1)); // (x+1, y) 6
+	// Process neighbors of current node
+	if (chk_dir(PATH_DIR_SOUTH|PATH_DIR_EAST) && !map_getcellp(mapdata, x+1, y-1, cell))
+		e += add_path(&g_open_set, tp, x+1, y-1, g_cost + MOVE_DIAGONAL_COST, current, heuristic(x+1, y-1, x1, y1)); // (x+1, y-1) 5
+	if (chk_dir(PATH_DIR_EAST))
+		e += add_path(&g_open_set, tp, x+1, y, g_cost + MOVE_COST, current, heuristic(x+1, y, x1, y1)); // (x+1, y) 6
+...
 			
 ```
 With that we can know if we can walk to that cell, and after that is calculated the node adding the parent, f cost, g cost... This loop only end if e have more one or more errors or we reach the goal.
