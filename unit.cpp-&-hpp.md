@@ -355,3 +355,148 @@ switch(bl->type) {
 		}
 		break;
 ```
+If the unit is a mob is checked if the mob are in a OnTouch area or warp area to moves.
+If not the area npc is reset to 0, after that if is chasing is calculated the distance.
+
+The last part is used to reset the walk of the mob or make still walking, depending if is using specific skills, emojis or have some kind of timer.
+
+```c++
+switch(bl->type) {
+	case BL_NPC:
+		if (nd->is_invisible)
+			break;
+
+		int xs = -1, ys = -1;
+		switch (nd->subtype) {
+		case NPCTYPE_SCRIPT:
+			xs = nd->u.scr.xs;
+			ys = nd->u.scr.ys;
+			break;
+		case NPCTYPE_WARP:
+			xs = nd->u.warp.xs;
+			ys = nd->u.warp.ys;
+			break;
+		}
+		if (xs > -1 && ys > -1)
+			map_foreachinmap(unit_walktoxy_ontouch, nd->bl.m, BL_PC, nd);
+		break;
+}
+```
+And the last case if unit is npc, this just avoid enter if the npc is invisible, also if is a script or a warp don't walk is teleported or moved, meanwhile the last part just reset the ontouch area every steps to be updated with the position of the npc.
+
+```c++
+//If stepaction is set then we remembered a client request that should be executed on the next step
+if (ud->stepaction && ud->target_to) {
+	//Delete old stepaction even if not executed yet, the latest command is what counts
+	if(ud->steptimer != INVALID_TIMER) {
+		delete_timer(ud->steptimer, unit_step_timer);
+		ud->steptimer = INVALID_TIMER;
+	}
+	//Delay stepactions by half a step (so they are executed at full step)
+	if( direction_diagonal( ud->walkpath.path[ud->walkpath.path_pos] ) )
+		speed = status_get_speed(bl)*MOVE_DIAGONAL_COST/MOVE_COST/2;
+	else
+		speed = status_get_speed(bl)/2;
+	ud->steptimer = add_timer(tick+speed, unit_step_timer, bl->id, 0);
+}
+
+if(ud->state.change_walk_target) {
+	if(unit_walktoxy_sub(bl)) {
+		return 1;	
+	} else {
+		clif_fixpos( *bl );
+		return 0;
+	}
+}
+```
+This code is mainly used to recalculated the movement or to chain a action after the walk.
+
+```c++
+ud->walkpath.path_pos++;
+
+if(ud->walkpath.path_pos >= ud->walkpath.path_len)
+	speed = -1;
+```
+This parts is used to calculate step by step, if you reach the end of the path is forced to stop the unit.
+
+```c++
+else if( direction_diagonal( ud->walkpath.path[ud->walkpath.path_pos] ) )
+	speed = status_get_speed(bl)*MOVE_DIAGONAL_COST/MOVE_COST;
+else
+	speed = status_get_speed(bl);
+
+if(speed > 0) {
+	// For some reason sometimes the walk timer is not empty here
+	// TODO: Need to check why (e.g. when the monster spams NPC_RUN)
+	if (ud->walktimer != INVALID_TIMER) {
+		delete_timer(ud->walktimer, unit_walktoxy_timer);
+		ud->walktimer = INVALID_TIMER;
+	}
+	ud->walktimer = add_timer(tick+speed,unit_walktoxy_timer,id,speed);
+	if( md && DIFF_TICK(tick,md->dmgtick) < 3000 ) // Not required not damaged recently
+		clif_move( *ud );
+}
+```
+If the character can move her speed is raised to the distance between the cells (diagonal have higher speed), if the speed is greater than 0 the walk values are updated.
+
+```c++
+else if(ud->state.running) { // Keep trying to run.
+	if (!(unit_run(bl, nullptr, SC_RUN) || unit_run(bl, sd, SC_WUGDASH)) )
+		ud->state.running = 0;
+} else if (!ud->stepaction && ud->target_to) {
+	// Update target trajectory.
+	struct block_list *tbl = map_id2bl(ud->target_to);
+	if (!tbl || !status_check_visibility(bl, tbl)) { // Cancel chase.
+		ud->to_x = bl->x;
+		ud->to_y = bl->y;
+
+		if (tbl && bl->type == BL_MOB && mob_warpchase((TBL_MOB*)bl, tbl) )
+			return 0;
+
+		ud->target_to = 0;
+
+		return 0;
+	}
+	if (tbl->m == bl->m && check_distance_bl(bl, tbl, ud->chaserange)) { // Reached destination.
+		if (ud->state.attack_continue) {
+			// Aegis uses one before every attack, we should
+			// only need this one for syncing purposes. [Skotlex]
+			ud->target_to = 0;
+			clif_fixpos( *bl );
+			unit_attack(bl, tbl->id, ud->state.attack_continue);
+		}
+	} else { // Update chase-path
+		unit_walktobl(bl, tbl, ud->chaserange, ud->state.walk_easy|(ud->state.attack_continue?2:0));
+
+		return 0;
+	}
+}
+```
+This two methods are used when speed is not greater than 0 but the first one is when the unit is running (taekwon skill runn or ranger skill warg dash) check if still running and updated her values.
+
+Meanwhile the second one is used in chase cases, including attack chase and other stuff.
+
+```c++
+else { // Stopped walking. Update to_x and to_y to current location [Skotlex]
+	ud->to_x = bl->x;
+	ud->to_y = bl->y;
+
+	if (bl->type != BL_NPC	// walking npc ignores cell stack limit
+		&& !ud->state.ignore_cell_stack_limit
+		&& battle_config.official_cell_stack_limit > 0
+		&& map_count_oncell(bl->m, x, y, BL_CHAR|BL_NPC, 1) > battle_config.official_cell_stack_limit) {
+		//Walked on occupied cell, call unit_walktoxy again
+		if(ud->steptimer != INVALID_TIMER) {
+			//Execute step timer on next step instead
+			delete_timer(ud->steptimer, unit_step_timer);
+			ud->steptimer = INVALID_TIMER;
+		}
+		return unit_walktoxy(bl, x, y, 8);
+	}
+```
+The last part is used when the unit reach the goal, update goal coordinates as unit position, also is redefined the last position that take the unit (if isn't a npc) moving to a close cell of an occupied cell, avoiding stack player or mobs in the same cell.
+
+### Problems
+The truth is that the timer is a bit long and complex so need a better research from my side, welp more than complex is more like that do a lot small stuff, so need a better research to improve possible errors, time update and other stuff.
+### Conclusions
+This timer can be used to update the server side and also client, if we wan't to do complex walks, so is very helpful in things like long walk path.
