@@ -6,7 +6,7 @@ The following file contains mainly all the logic to define if a path is valid or
 So path needs to be similar to the client's logic to avoid a desync.
 
 # Code
-## Path Search
+## path_search
 This is probably the function more used in all the walk path stuff so is the more important thing to understand if we want to modify something related to pathfinding.
 
 ```C++
@@ -113,7 +113,7 @@ WPD, the way is used is fine to have constantly the current position of a unit, 
 ### Conclusions
 We need a more dynamic method, maybe is not necessary remove the current methods but add more variants that allow more functionalities depending of the need.
 
-## Add_path
+## add_path
 This method is used to update the A* algorithm, the logic inside is perfect but the true problem is the following code (used inside add_path).
 
 ```c++
@@ -206,7 +206,7 @@ Also have the same problem of search path, is using a const or enum so we can ma
 We need a more dynamic value, that means the method calc_index and add_path need more parameters, could be also changed the method with something like 
 `(x + y * XS) % (XS * YS)` XS and YS = map X and Y size, but probably is better have bigger numbers using bitwise insead of use module in terms of performance.
 
-## Walkpath Data
+## walkpath_data
 This struct is responsible for store all the information after doing a path_search, is the only data that store our unit (unit.hpp).
 ```C++
 struct walkpath_data {
