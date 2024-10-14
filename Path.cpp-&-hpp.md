@@ -120,7 +120,7 @@ This method is used to update the A* algorithm, the logic inside is perfect but 
 int i = calc_index(x, y);
 ```
 
-## Calc_index
+## calc_index
 The following function is used to get the index of the current cell receiving the X and Y coordinate.
 
 ```c++
